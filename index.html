@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Documentação - Sistema de Automação de Biblioteca</title>
+  <style>
+    :root{--bg:#f5f7fb;--card:#fff;--accent:#0ea5a4;--muted:#6b7280}
+    body{font-family:Inter,system-ui,Helvetica,Arial,sans-serif;background:var(--bg);margin:0;color:#0f172a;line-height:1.5}
+    header{background:linear-gradient(90deg,#06b6d4, #0ea5a4);color:white;padding:28px 24px}
+    .wrap{max-width:1100px;margin:20px auto;padding:0 18px}
+    h1,h2,h3{margin:0 0 10px 0}
+    .card{background:var(--card);border-radius:10px;box-shadow:0 6px 18px rgba(2,6,23,0.06);padding:18px;margin-bottom:18px}
+    pre{background:#0b1220;color:#d1fae5;padding:12px;border-radius:8px;overflow:auto;font-size:13px}
+    code{background:#eef2f7;padding:2px 6px;border-radius:6px;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #eef2f7;text-align:left}
+    .muted{color:var(--muted)}
+    .small{font-size:13px;color:var(--muted)}
+    nav .pill{display:inline-block;background:rgba(255,255,255,0.08);padding:6px 10px;border-radius:999px;margin-right:8px;font-weight:600}
+    a{color:var(--accent);text-decoration:none}
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:18px}
+    @media (max-width:920px){.grid{grid-template-columns:1fr}}
+    .btn{display:inline-block;background:var(--accent);color:white;padding:8px 12px;border-radius:8px;text-decoration:none}
+    .kbd{padding:4px 8px;border-radius:6px;background:#111827;color:#fff;font-size:12px}
+    footer{font-size:13px;color:var(--muted);text-align:center;padding:18px 0}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <nav><span class="pill">Sistema: Biblioteca</span><span class="pill">Versão: 1.0 (skeleton)</span></nav>
+      <h1 style="margin-top:12px">Documentação e Artefatos — Sistema de Automação de Biblioteca</h1>
+      <p class="small" style="margin-top:6px">Spec completa: objetivo, requisitos, modelo de dados, SQL, API REST, frontend e deploy — tudo pronto para implementar.</p>
+    </div>
+  </header>
+
+  <main class="wrap" role="main">
+    <div class="grid">
+
+      <!-- Main column -->
+      <section>
+        <div class="card">
+          <h2>Objetivo do sistema</h2>
+          <p>Desenvolver um sistema informatizado para automatizar as operações da biblioteca. O sistema permite:</p>
+          <ul>
+            <li>Cadastro de livros (título, autor(es), editora, ano, ISBN, nº de exemplares).</li>
+            <li>Cadastro de usuários (alunos, funcionários) com nome, matrícula, e-mail e telefone.</li>
+            <li>Registro de empréstimos e devoluções com controle de status por exemplar.</li>
+            <li>Geração automática de relatórios (mais emprestados, pendentes, histórico) e envio de notificações por e-mail para empréstimos vencidos.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>Requisitos Funcionais (resumo)</h2>
+          <ol>
+            <li>CRUD completo para livros e usuários (create, read, update, delete).</li>
+            <li>Registro automático de empréstimos e devoluções; atualização do status do exemplar.</li>
+            <li>Consultar disponibilidade por título ou autor.</li>
+            <li>Notificações por e-mail para empréstimos vencidos (agendador/cron).</li>
+            <li>Geração automática de relatórios periódicos (diário/semana/mês).</li>
+          </ol>
+          <p class="small muted">Observação: políticas (prazos, multas, renovações) devem ser parametrizáveis via tabela de configuração.</p>
+        </div>
+
+        <div class="card">
+          <h2>Modelo de dados (ER — conceitual)</h2>
+          <p class="small muted">Entidades principais e relacionamentos</p>
+          <ul>
+            <li><strong>usuario</strong> (usuario_id, nome, matricula, tipo (ALUNO/FUNCIONARIO), email, telefone)</li>
+            <li><strong>livro</strong> (livro_id, titulo, editora, ano_publicacao, isbn, descricao)</li>
+            <li><strong>autor</strong> (autor_id, nome) e tabela <strong>livro_autor</strong> (N:N)</li>
+            <li><strong>exemplar</strong> (exemplar_id, livro_id, codigo_identificacao, status)</li>
+            <li><strong>emprestimo</strong> (emprestimo_id, exemplar_id, usuario_id, data_emprestimo, data_prevista_devolucao, data_devolucao, status)</li>
+            <li><strong>notificacao</strong> (notificacao_id, emprestimo_id, tipo, enviado_em, status)</li>
+          </ul>
+
+          <h3>Diagrama ER (simplificado)</h3>
+          <!-- Inline simple SVG ER diagram -->
+          <svg width="100%" height="220" viewBox="0 0 1000 220" xmlns="http://www.w3.org/2000/svg" style="background:#f8fafc;border-radius:8px">
+  <g font-family="sans-serif" font-size="13">
+    <rect x="20" y="18" width="220" height="62" rx="8" fill="#fff" stroke="#e6eef0"/>
+    <text x="30" y="38" font-weight="700">usuario</text>
+    <text x="30" y="58" fill="#6b7280">usuario_id, nome, matricula, email</text>
+
+    <rect x="260" y="18" width="220" height="62" rx="8" fill="#fff" stroke="#e6eef0"/>
+    <text x="270" y="38" font-weight="700">livro</text>
+    <text x="270" y="58" fill="#6b7280">livro_id, titulo, editora, ano, isbn</text>
+
+    <rect x="500" y="18" width="220" height="62" rx="8" fill="#fff" stroke="#e6eef0"/>
+    <text x="510" y="38" font-weight="700">exemplar</text>
+    <text x="510" y="58" fill="#6b7280">exemplar_id, livro_id, codigo, status</text>
+
+    <rect x="260" y="110" width="220" height="62" rx="8" fill="#fff" stroke="#e6eef0"/>
+    <text x="270" y="130" font-weight="700">emprestimo</text>
+    <text x="270" y="150" fill="#6b7280">emprestimo_id, exemplar_id, usuario_id, datas, status</text>
+
+    <rect x="20" y="110" width="220" height="62" rx="8" fill="#fff" stroke="#e6eef0"/>
+    <text x="30" y="130" font-weight="700">autor</text>
+    <text x="30" y="150" fill="#6b7280">autor_id, nome</text>
+
+    <!-- connectors -->
+    <line x1="240" y1="46" x2="260" y2="46" stroke="#94a3b8" stroke-width="2" />
+    <line x1="480" y1="46" x2="500" y2="46" stroke="#94a3b8" stroke-width="2" />
+    <line x1="360" y1="80" x2="360" y2="110" stroke="#94a3b8" stroke-width="2" />
+    <line x1="140" y1="80" x2="260" y2="110" stroke="#94a3b8" stroke-width="2" />
+  </g>
+</svg>
+        </div>
+
+        <div class="card">
+          <h2>Esquema SQL (MySQL) — criação de tabelas</h2>
+          <p class="small muted">Cole e execute no seu MySQL (ou adapte para PostgreSQL)</p>
+          <pre>
+CREATE TABLE usuario (
+  usuario_id INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(200) NOT NULL,
+  matricula VARCHAR(50) UNIQUE NOT NULL,
+  tipo ENUM('ALUNO','FUNCIONARIO') NOT NULL,
+  email VARCHAR(200) NOT NULL,
+  telefone VARCHAR(30),
+  criado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE autor (
+  autor_id INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(200) NOT NULL
+);
+
+CREATE TABLE livro (
+  livro_id INT AUTO_INCREMENT PRIMARY KEY,
+  titulo VARCHAR(500) NOT NULL,
+  editora VARCHAR(200),
+  ano_publicacao YEAR,
+  isbn VARCHAR(30),
+  descricao TEXT,
+  criado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE livro_autor (
+  livro_id INT NOT NULL,
+  autor_id INT NOT NULL,
+  PRIMARY KEY(livro_id, autor_id),
+  FOREIGN KEY (livro_id) REFERENCES livro(livro_id) ON DELETE CASCADE,
+  FOREIGN KEY (autor_id) REFERENCES autor(autor_id) ON DELETE CASCADE
+);
+
+CREATE TABLE exemplar (
+  exemplar_id INT AUTO_INCREMENT PRIMARY KEY,
+  livro_id INT NOT NULL,
+  codigo_identificacao VARCHAR(100) UNIQUE,
+  status ENUM('DISPONIVEL','EMPRESTADO','DANIFICADO','PERDIDO') DEFAULT 'DISPONIVEL',
+  criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (livro_id) REFERENCES livro(livro_id) ON DELETE CASCADE
+);
+
+CREATE TABLE emprestimo (
+  emprestimo_id INT AUTO_INCREMENT PRIMARY KEY,
+  exemplar_id INT NOT NULL,
+  usuario_id INT NOT NULL,
+  data_emprestimo DATETIME NOT NULL,
+  data_prevista_devolucao DATETIME NOT NULL,
+  data_devolucao DATETIME NULL,
+  status ENUM('ATIVO','DEVOLVIDO','ATRASADO') DEFAULT 'ATIVO',
+  renovacoes INT DEFAULT 0,
+  criado_por VARCHAR(100),
+  atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (exemplar_id) REFERENCES exemplar(exemplar_id),
+  FOREIGN KEY (usuario_id) REFERENCES usuario(usuario_id)
+);
+          </pre>
+        </div>
+
+        <div class="card">
+          <h2>Consultas / Relatórios úteis (SQL)</h2>
+          <h3 class="small">Top 10 livros mais emprestados (últimos 30 dias)</h3>
+          <pre>
+SELECT l.livro_id, l.titulo, COUNT(*) AS total_emprestimos
+FROM emprestimo e
+JOIN exemplar ex ON e.exemplar_id = ex.exemplar_id
+JOIN livro l ON ex.livro_id = l.livro_id
+WHERE e.data_emprestimo >= NOW() - INTERVAL 30 DAY
+GROUP BY l.livro_id, l.titulo
+ORDER BY total_emprestimos DESC
+LIMIT 10;
+          </pre>
+
+          <h3 class="small">Usuários com devoluções pendentes (atrasados)</h3>
+          <pre>
+SELECT u.usuario_id, u.nome, u.email, COUNT(*) AS qtd_atrasos, MIN(e.data_prevista_devolucao) as mais_antiga
+FROM emprestimo e
+JOIN usuario u ON e.usuario_id = u.usuario_id
+WHERE e.status = 'ATIVO' AND e.data_prevista_devolucao < NOW()
+GROUP BY u.usuario_id, u.nome, u.email
+ORDER BY qtd_atrasos DESC;
+          </pre>
+        </div>
+
+        <div class="card">
+          <h2>API REST — Endpoints principais (exemplos)</h2>
+          <p class="small muted">Formato JSON, autenticação via JWT (recomendada)</p>
+
+          <table>
+            <thead>
+              <tr><th>Endpoint</th><th>Verbo</th><th>Descrição</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>GET /api/livros</code></td><td>GET</td><td>Lista livros (filtros por título/autor/disponibilidade)</td></tr>
+              <tr><td><code>POST /api/livros</code></td><td>POST</td><td>Cria livro + exemplares (body inclui nro_exemplares)</td></tr>
+              <tr><td><code>GET /api/livros/:id</code></td><td>GET</td><td>Detalhe do livro com exemplares</td></tr>
+              <tr><td><code>PUT /api/livros/:id</code></td><td>PUT</td><td>Atualiza livro</td></tr>
+              <tr><td><code>DELETE /api/livros/:id</code></td><td>DELETE</td><td>Exclui (ou soft-delete)</td></tr>
+              <tr><td><code>GET /api/usuarios</code></td><td>GET</td><td>Lista usuários</td></tr>
+              <tr><td><code>POST /api/usuarios</code></td><td>POST</td><td>Cria usuário</td></tr>
+              <tr><td><code>POST /api/emprestimos</code></td><td>POST</td><td>Registrar empréstimo (verifica disponibilidade)</td></tr>
+              <tr><td><code>POST /api/emprestimos/:id/devolucao</code></td><td>POST</td><td>Registrar devolução</td></tr>
+              <tr><td><code>GET /api/relatorios/top-emprestados</code></td><td>GET</td><td>Relatório top livros</td></tr>
+              <tr><td><code>GET /api/relatorios/pendentes</code></td><td>GET</td><td>Usuários com pendências</td></tr>
+            </tbody>
+          </table>
+
+          <h3 class="small">Exemplo: criar empréstimo</h3>
+          <pre>
+POST /api/emprestimos
+Content-Type: application/json
+Authorization: Bearer &lt;token&gt;
+
+{
+  "exemplar_id": 123,
+  "usuario_id": 45,
+  "criado_por": "bibliotecario_1"
+}
+          </pre>
+        </div>
+
+        <div class="card">
+          <h2>Notificações por e-mail (arquitetura)</h2>
+          <ol>
+            <li>Agendador (cron / worker) roda a cada X minutos.</li>
+            <li>Busca empréstimos ATIVOS cuja <code>data_prevista_devolucao &lt; NOW()</code>.</li>
+            <li>Cria registro em <code>notificacao</code> e tenta enviar e-mail via SMTP (nodemailer / SendGrid).</li>
+            <li>Registra sucesso/falha e faz re-tentativas conforme configuração.</li>
+          </ol>
+
+          <h3 class="small">Template de e-mail (exemplo)</h3>
+          <pre>
+Assunto: Biblioteca — Empréstimo vencido: {{titulo}}
+
+Olá {{nome_usuario}},
+
+O empréstimo do livro "{{titulo}}" (código: {{codigo_exemplar}}) está vencido desde {{data_prevista_devolucao}}.
+
+Por favor, devolva o exemplar ou renove o empréstimo pelo sistema:
+
+https://SEU_FRONTEND_URL/emprestimos/{{emprestimo_id}}
+
+Atenciosamente,
+Biblioteca
+          </pre>
+        </div>
+
+        <div class="card">
+          <h2>Frontend — estrutura e recomendações</h2>
+          <p class="small muted">Skeleton em React + react-router + Tailwind (arquivo já gerado para você)</p>
+          <ul>
+            <li>Páginas: Dashboard, Livros (list/detail), Usuários (list/detail), Empréstimos, Relatórios, Login.</li>
+            <li>Componentes: BookCard, UserForm, LoanModal, ReportCard, ProtectedRoute (JWT).</li>
+            <li>Uso de <code>VITE_API_BASE_URL</code> em Vite para apontar para o backend público.</li>
+            <li>Para evitar race conditions ao emprestar, como boa prática use transações + <code>SELECT ... FOR UPDATE</code> no exemplar.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>Deploy — passo a passo resumido</h2>
+          <p class="small muted">Sugestão: Frontend → Vercel; Backend → Render; Banco → PlanetScale (MySQL)</p>
+          <ol>
+            <li>Push do código para GitHub (repo público/privado).</li>
+            <li>Configurar banco (PlanetScale) e obter conexão.</li>
+            <li>Conectar backend ao GitHub (Render) e setar variáveis de ambiente (DB, SMTP, JWT_SECRET).</li>
+            <li>Conectar frontend ao GitHub (Vercel) apontando para a pasta <code>frontend/</code>; setar <code>VITE_API_BASE_URL</code>.</li>
+            <li>Ajustar CORS no backend para permitir o domínio do frontend.</li>
+          </ol>
+          <p class="small">Precisa dos arquivos de configuração (Dockerfile, vercel.json, workflow) prontos? Posso gerar e enviar para o repositório.</p>
+        </div>
+
+        <div class="card">
+          <h2>Validações e segurança</h2>
+          <ul>
+            <li>Validação de entrada (backend): e-mail, matrícula única, campos obrigatórios.</li>
+            <li>Autenticação e autorização: JWT, roles (bibliotecario, admin).</li>
+            <li>Auditoria: logs para operações críticas (remoção, empréstimos, ajustes).</li>
+            <li>Proteção contra condições de corrida ao emprestar (transações/locks).</li>
+            <li>Armazenar segredos em variáveis de ambiente — nunca em repositório.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>Próximos passos — como eu posso ajudar</h2>
+          <ul>
+            <li>Gerar arquivos do deploy (Dockerfile, vercel.json, render.yaml, GitHub Actions) e adicionar ao ZIP.</li>
+            <li>Implementar endpoints do backend (CRUD completos) prontos para conectar ao banco.</li>
+            <li>Gerar frontend Vite + Tailwind já configurado (pronto para <code>npm install</code> e <code>npm run dev</code>).</li>
+            <li>Montar scripts de migration e seed (popula dados iniciais).</li>
+          </ul>
+          <p class="small">Diga qual dessas opções você quer agora e eu gero os arquivos prontos para download.</p>
+        </div>
+      </section>
+
+      <!-- Sidebar -->
+      <aside>
+        <div class="card">
+          <h3>Resumo rápido</h3>
+          <p class="small muted">CRUD livros/usuários • Empréstimos/exemplares • Notificações por e-mail • Relatórios automáticos</p>
+          <div style="margin-top:12px">
+            <a class="btn" href="#deploy">Gerar arquivos de deploy</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Comandos úteis</h3>
+          <p class="small"><strong>Iniciar backend (exemplo):</strong><br><code class="kbd">node server.js</code></p>
+          <p class="small"><strong>Executar migrations MySQL:</strong><br><code class="kbd">mysql -u root -p &lt; backend/schema.sql</code></p>
+          <p class="small"><strong>Criação repo Git:</strong><br><code class="kbd">git init && git add . && git commit -m "init"</code></p>
+        </div>
+
+        <div class="card">
+          <h3>Contato/ação</h3>
+          <p class="small">Se quiser que eu gere arquivos extras (Dockerfile, GitHub Actions, vercel.json, render.yaml ou o projeto Vite completo), responda com qual opção:</p>
+          <ol class="small">
+            <li>Gerar <strong>frontend Vite + Tailwind</strong> pronto</li>
+            <li>Gerar <strong>backend completo</strong> (CRUD + MySQL) e migrations</li>
+            <li>Gerar <strong>arquivos de deploy</strong> (Dockerfile, vercel.json, render CI)</li>
+            <li>Tudo junto (1+2+3)</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    Gerado automaticamente — Salve como <code>documentacao_biblioteca.html</code> e abra no navegador. Posso exportar versão em PDF se desejar.
+  </footer>
+</body>
+</html>
